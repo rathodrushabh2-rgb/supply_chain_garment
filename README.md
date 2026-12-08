@@ -53,7 +53,7 @@ Missing parties, designs and colours are created.
 ## Tech
 
 Next.js 15 (React, server actions) · Tailwind CSS · Neon Postgres over HTTPS (`@neondatabase/serverless`) ·
-password login with bcrypt + signed cookie (`jose`) · hosted on Vercel (region `bom1`, Mumbai).
+password login with bcrypt + signed cookie (`jose`) · hosted on Vercel (region `sin1`, Singapore — next to the Neon database).
 All quantity rules are checked in the database inside one transaction, so two people working at once cannot over-reserve
 or over-dispatch.
 
@@ -61,7 +61,7 @@ Database tables and views: [db/schema.sql](db/schema.sql). An *item* is always *
 
 ## Deploy
 
-1. Create a Neon project (region Mumbai / Singapore) and copy the **pooled** connection string.
+1. Create a Neon project in region Singapore (aws-ap-southeast-1) and copy the **pooled** connection string.
 2. Create the tables once: `DATABASE_URL="postgresql://…" npm run db:setup` (safe to run again after updates).
 3. Import this repository in Vercel and add the environment variable `DATABASE_URL` (and optionally `SESSION_SECRET`, a long random string).
 4. Open the site → create the admin login.
