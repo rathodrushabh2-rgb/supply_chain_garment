@@ -204,7 +204,7 @@ export function EntryGrid({
                 if (c.kind === "calc") {
                   const v = c.calc?.(row);
                   return (
-                    <td key={c.key} className={`${typeof v === "number" ? "num font-semibold" : "text-muted"} bg-[#FCFCFD]`}>
+                    <td key={c.key} className={`${typeof v === "number" ? "num font-semibold" : String(v).startsWith("⚠") ? "bg-red-50 text-xs font-medium text-red-700" : "text-muted"} bg-[#FCFCFD]`}>
                       {typeof v === "number" ? fmt(v, c.money) : v}
                     </td>
                   );

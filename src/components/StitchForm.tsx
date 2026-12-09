@@ -56,6 +56,46 @@ export function StitchForm({
   const left = clothOrders.find((c) => String(c.id) === cloth)?.left;
   const due = days !== "" ? addDaysSkipSundays(date, Number(days)) : null;
 
+  // Pieces this slip already had when it was opened for editing (they are not "left" on the cloth any more).
+  const original = useMemo(() => {
+    const m = new Map<string, number>();
+    if (!slip.id) return m;
+    for (const r of initialRows ?? []) {
+      const v = lookups.variant(r.code);
+      const c = lookups.category(r.category);
+      if (v && c) m.set(`${v.id}:${c.id}`, (m.get(`${v.id}:${c.id}`) ?? 0) + rowTotal(r));
+    }
+    return m;
+  }, [slip.id, initialRows, lookups]);
+  const sameCloth = !!slip.id && String(slip.cloth_order_id ?? "") === cloth;
+  /** Pieces the chosen cloth can still make for this design colour (undefined = not on that cloth order). */
+  const clothCan = (key: string) => {
+    if (!left || left[key] === undefined) return sameCloth && original.has(key) ? original.get(key) : undefined;
+    return left[key] + (sameCloth ? original.get(key) ?? 0 : 0);
+  };
+  const rowKey = (r: GridRow) => {
+    const v = lookups.variant(r.code);
+    const c = lookups.category(r.category);
+    return v && c ? `${v.id}:${c.id}` : "";
+  };
+  // Giving more than the cloth makes → warn (rows of the same design are added up).
+  const givenByKey = new Map<string, { code: string; qty: number }>();
+  for (const r of rows) {
+    const k = rowKey(r);
+    if (!k) continue;
+    const e = givenByKey.get(k) ?? { code: lookups.variant(r.code)!.code, qty: 0 };
+    e.qty += rowTotal(r);
+    givenByKey.set(k, e);
+  }
+  const overs = left
+    ? [...givenByKey.entries()]
+        .filter(([k, g]) => g.qty > 0 && g.qty > (clothCan(k) ?? 0))
+        .map(([k, g]) => {
+          const can = clothCan(k);
+          return can === undefined ? `${g.code} is not on this cloth order` : `${g.code}: giving ${g.qty}, cloth makes ${can} (${g.qty - can} more)`;
+        })
+    : [];
+
   const cols: GridCol[] = [
     { key: "code", label: "Design", kind: "variant", width: 96 },
     { key: "colour", label: "Colour", kind: "calc", width: 90, calc: (r) => variant(r.code)?.colour ?? "" },
@@ -71,9 +111,12 @@ export function StitchForm({
             kind: "calc",
             width: 72,
             calc: (r: GridRow) => {
-              const v = variant(r.code);
-              const c = category(r.category);
-              return v && c ? (left[`${v.id}:${c.id}`] ?? 0) : "";
+              const k = rowKey(r);
+              if (!k) return "";
+              const can = clothCan(k);
+              const given = givenByKey.get(k)?.qty ?? 0;
+              if (can === undefined) return given ? "⚠ not on cloth" : "";
+              return given > can ? `⚠ ${can}` : can;
             },
           },
         ] as GridCol[])
@@ -185,8 +228,20 @@ export function StitchForm({
       </div>
       {sugs.length > 0 && <SuggestPanel sugs={sugs} onUse={useSug} forCloth={!!clothOpt} />}
       <EntryGrid cols={cols} rows={rows} onChange={setRows} variants={variants} categories={categories} derive={derive} minRows={4} />
+      {overs.length > 0 && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p className="font-semibold">⚠ More pieces than this cloth can make</p>
+          <ul className="mt-1 list-disc pl-5">
+            {overs.map((o) => (
+              <li key={o}>{o}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex items-center gap-3">
-        <SubmitButton>{slip.id ? "Save changes" : "Save stitch order"}</SubmitButton>
+        <SubmitButton confirm={overs.length ? `More pieces than this cloth can make:\n\n${overs.join("\n")}\n\nSave anyway?` : undefined}>
+          {slip.id ? "Save changes" : "Save stitch order"}
+        </SubmitButton>
         <span className="text-sm text-muted">
           <b className="text-ink">{rows.reduce((t, r) => t + rowTotal(r), 0)}</b> pcs
         </span>
