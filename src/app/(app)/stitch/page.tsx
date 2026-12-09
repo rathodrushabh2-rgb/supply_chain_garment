@@ -22,6 +22,8 @@ export default async function StitchPage({ searchParams }: { searchParams: Promi
     state: slipState(r as any),
     days_left: r.status === "open" && r.pending > 0 ? daysLeft(r.due_date) : null,
     href: `/stitch/${r.id}`,
+    receive: r.status === "open" && r.pending > 0 ? "Receive pieces →" : "",
+    rhref: `/stitch/${r.id}/receive`,
     th: `/vendors/${r.tailor_id}`,
   }));
   const isOpen = (s: string) => s === "Overdue" || s === "Due today" || s === "Pending";
@@ -38,6 +40,7 @@ export default async function StitchPage({ searchParams }: { searchParams: Promi
     { key: "received", label: "Received", type: "int", sum: true, blankZero: true },
     { key: "pending", label: "Pending", type: "int", sum: true, blankZero: true, bold: true },
     { key: "state", label: "Status", type: "badge", tones: SLIP_TONES },
+    { key: "receive", label: "", hrefKey: "rhref" },
   ];
   const n = (f: (s: string) => boolean) => all.filter((r) => f(r.state)).length;
   return (

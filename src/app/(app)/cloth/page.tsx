@@ -60,7 +60,12 @@ export default async function ClothPage({ searchParams }: { searchParams: Promis
           { key: "all", label: "All", href: "/cloth?show=all", count: all.length },
         ]}
       />
-      <DataTable columns={cols} rows={filtered} fileName={`cloth-${show}`} />
+      <DataTable
+        columns={cols}
+        rows={filtered}
+        fileName={`cloth-${show}`}
+        empty="No cloth orders yet. Use “+ New cloth order” when you buy cloth. Stitch slips given without a cloth order are listed under Stitching."
+      />
     </>
   );
 }
