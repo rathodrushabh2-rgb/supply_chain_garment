@@ -2,15 +2,15 @@ import Link from "next/link";
 
 export function PageHeader({ title, sub, back, children }: { title: React.ReactNode; sub?: React.ReactNode; back?: { href: string; label: string }; children?: React.ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         {back && (
-          <Link href={back.href} className="mb-1 inline-block text-xs font-semibold text-muted hover:text-brand-700">
+          <Link href={back.href} className="mb-1.5 inline-block text-sm font-medium text-muted hover:text-brand-700">
             ← {back.label}
           </Link>
         )}
         <h1 className="h1">{title}</h1>
-        {sub && <p className="muted mt-0.5">{sub}</p>}
+        {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
       </div>
       {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -27,8 +27,8 @@ export function Stat({ label, value, tone = "default", href, sub }: { label: str
   };
   const body = (
     <>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-bold tabular-nums ${tones[tone]}`}>{value}</p>
+      <p className="text-[13px] font-medium text-muted">{label}</p>
+      <p className={`mt-1.5 text-[26px] font-semibold leading-tight tabular-nums ${tones[tone]}`}>{value}</p>
       {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
     </>
   );

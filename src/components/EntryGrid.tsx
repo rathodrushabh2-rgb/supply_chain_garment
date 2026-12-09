@@ -214,7 +214,7 @@ export function EntryGrid({
                 if (c.kind === "calc") {
                   const v = c.calc?.(row);
                   return (
-                    <td key={c.key} className={`${typeof v === "number" ? "num font-semibold" : "text-muted"} bg-[#FAFBFC]`}>
+                    <td key={c.key} className={`${typeof v === "number" ? "num font-semibold" : "text-muted"} bg-[#FCFCFD]`}>
                       {typeof v === "number" ? fmt(v, c.money) : v}
                     </td>
                   );
@@ -225,7 +225,7 @@ export function EntryGrid({
                   ((c.kind === "variant" && !variant(value)) || (c.kind === "category" && !category(value)));
                 const numeric = c.kind === "int" || c.kind === "decimal";
                 return (
-                  <td key={c.key} className={`gtd ${c.shade ? "bg-brand-50/30" : ""}`}>
+                  <td key={c.key} className="gtd">
                     <input
                       data-cell={`${r}:${ci}`}
                       value={value}

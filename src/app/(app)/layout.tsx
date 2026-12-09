@@ -60,7 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen">
       <Sidebar groups={groups} user={user} />
-      <main className="min-w-0 px-4 py-5 lg:ml-56 lg:px-6 print:!ml-0 print:p-0">{children}</main>
+      <main className="min-w-0 px-4 py-6 lg:ml-60 lg:px-8 print:!ml-0 print:p-0">{children}</main>
     </div>
   );
 }

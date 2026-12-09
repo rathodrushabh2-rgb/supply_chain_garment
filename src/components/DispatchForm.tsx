@@ -120,7 +120,7 @@ export function DispatchForm({
                       <td className="text-muted">{g.first.category}</td>
                       {SIZES.map((s) => {
                         const l = g.bySize[s];
-                        if (!l) return <td key={s} className="bg-[#FAFBFC]" />;
+                        if (!l) return <td key={s} className="bg-[#FCFCFD]" />;
                         return (
                           <td key={s} className="gtd relative">
                             <input

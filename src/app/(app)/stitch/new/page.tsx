@@ -4,6 +4,7 @@ import type { GridRow } from "@/components/EntryGrid";
 import { today } from "@/lib/dates";
 import { nextNo, sql } from "@/lib/db";
 import { getCategories, getVariants, getVendors } from "@/lib/refs";
+import { stitchNeeds } from "@/lib/queries";
 import { clothOptions } from "@/lib/stitchRefs";
 
 export const metadata = { title: "New stitch order" };
@@ -11,7 +12,7 @@ export const metadata = { title: "New stitch order" };
 export default async function NewStitchPage({ searchParams }: { searchParams: Promise<{ cloth?: string; design?: string }> }) {
   const sp = await searchParams;
   const clothId = Number(sp.cloth) || null;
-  const [no, tailors, cloth, variants, categories] = await Promise.all([nextNo("stitch_orders"), getVendors("tailor"), clothOptions(clothId), getVariants(), getCategories()]);
+  const [no, tailors, cloth, variants, categories, needs] = await Promise.all([nextNo("stitch_orders"), getVendors("tailor"), clothOptions(clothId), getVariants(), getCategories(), stitchNeeds(null)]);
   let rows: GridRow[] = [];
   if (clothId) {
     const ls = await sql`SELECT vi.code, c.name AS category FROM cloth_line_status cl JOIN variant_info vi ON vi.id = cl.variant_id
@@ -32,6 +33,7 @@ export default async function NewStitchPage({ searchParams }: { searchParams: Pr
         clothOrders={cloth}
         variants={variants}
         categories={categories}
+        needs={needs}
       />
     </>
   );

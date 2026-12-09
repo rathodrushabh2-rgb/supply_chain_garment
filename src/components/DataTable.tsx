@@ -156,7 +156,7 @@ export function DataTable({
                   return (
                     <td
                       key={c.key}
-                      className={`${isNum(c) ? "num" : ""} ${c.bold ? "font-semibold" : ""} ${c.sticky ? "sticky left-9 z-[1] bg-white" : ""}`}
+                      className={`${isNum(c) ? "num" : ""} ${c.bold ? "font-medium" : ""} ${c.sticky ? "sticky left-9 z-[1] bg-white" : ""}`}
                       style={{ minWidth: c.width }}
                     >
                       {content}

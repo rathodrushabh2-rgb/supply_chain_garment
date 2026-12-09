@@ -39,7 +39,7 @@ export function OrderForm({
   const cols: GridCol[] = [
     { key: "code", label: "Design", kind: "variant", width: 96, placeholder: "2972/4" },
     { key: "colour", label: "Colour", kind: "calc", width: 90, calc: (r) => variant(r.code)?.colour ?? "" },
-    { key: "category", label: "Category", kind: "category", width: 110 },
+    { key: "category", label: "Category", kind: "category", width: 136 },
     ...sizeGridCols(),
     { key: "total", label: "Total", kind: "calc", width: 56, sum: true, calc: rowTotal },
     ...(admin

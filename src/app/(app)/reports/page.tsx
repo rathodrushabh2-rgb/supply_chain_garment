@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { daysLeft } from "@/lib/dates";
 import { sql } from "@/lib/db";
 import { pivotSizes, sizeCols, sizeFields } from "@/lib/pivot";
-import { customerSummary, itemPipeline } from "@/lib/queries";
+import { customerSummary, itemPipeline, stitchNeeds } from "@/lib/queries";
 
 export const metadata = { title: "Reports" };
 
@@ -89,22 +89,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         : []),
     ];
   } else if (rep.key === "tostitch") {
-    const lines = await sql`
-      WITH need AS (SELECT variant_id, category_id, size, sum(to_make)::int AS q FROM line_status GROUP BY 1, 2, 3 HAVING sum(to_make) > 0),
-           fr AS (SELECT variant_id, category_id, size, free FROM item_stock),
-           tl AS (SELECT variant_id, category_id, size, sum(pending)::int AS q FROM stitch_status GROUP BY 1, 2, 3)
-      SELECT n.variant_id, n.category_id, n.size, n.q - greatest(coalesce(fr.free, 0), 0) - coalesce(tl.q, 0) AS qty,
-             vi.code, vi.colour, vi.design_id, c.name AS category
-      FROM need n LEFT JOIN fr USING (variant_id, category_id, size) LEFT JOIN tl USING (variant_id, category_id, size)
-      JOIN variant_info vi ON vi.id = n.variant_id JOIN categories c ON c.id = n.category_id
-      WHERE n.q - greatest(coalesce(fr.free, 0), 0) - coalesce(tl.q, 0) > 0
-      ORDER BY vi.design_no DESC, vi.variant_no, c.sort`;
     const cloth = await sql`SELECT variant_id, category_id, sum(to_issue) FILTER (WHERE status = 'received')::int AS ready, sum(to_issue) FILTER (WHERE status IN ('ordered', 'at_designer'))::int AS coming
                             FROM cloth_line_status GROUP BY 1, 2`;
     const cm = new Map(cloth.map((c) => [`${c.variant_id}:${c.category_id}`, c]));
-    rows = pivotSizes(lines as any[]).map((p) => {
-      const c = cm.get(`${p.first.variant_id}:${p.first.category_id}`);
-      return { code: p.first.code, colour: p.first.colour, category: p.first.category, dh: `/designs/${p.first.design_id}`, ...sizeFields(p.sizes), total: p.total, cloth_ready: c?.ready ?? 0, cloth_coming: c?.coming ?? 0 };
+    rows = (await stitchNeeds()).map((n) => {
+      const c = cm.get(n.key);
+      return { code: n.code, colour: n.colour, category: n.category, dh: `/designs/${n.designId}`, ...sizeFields(n.sizes), total: n.total, cloth_ready: c?.ready ?? 0, cloth_coming: c?.coming ?? 0 };
     });
     cols = [
       ...head,

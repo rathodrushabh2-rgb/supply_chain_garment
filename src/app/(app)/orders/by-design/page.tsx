@@ -107,7 +107,7 @@ export default async function ByDesignPage({ searchParams }: { searchParams: Pro
         <table className="xl">
           <thead>
             <tr>
-              <th className="min-w-[180px]">Party</th>
+              <th className="min-w-[200px] !pl-8">Party</th>
               <th>Order</th>
               <th>Date</th>
               {SIZES.map((s) => (
@@ -141,23 +141,27 @@ function Group({ g, admin, free, atTailor, span }: { g: any; admin: boolean; fre
   return (
     <>
       <tr>
-        <td colSpan={span} className="!h-9 border-y-2 !border-brand-600 bg-brand-500/90 !px-3 text-white">
-          <span className="text-[15px] font-bold tracking-wide">{g.code}</span>
-          {g.colour && <span className="ml-2 font-semibold opacity-90">{g.colour}</span>}
-          <span className="ml-2 rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold">{g.category}</span>
-          <span className="float-right text-[12px] font-medium opacity-95">
-            Free stock {free} · At tailor {atTailor}
+        <td colSpan={span} className="!h-12 !border-b-line border-t-[6px] border-t-ground bg-white !px-4">
+          <span className="flex items-center gap-2.5">
+            <span className="h-5 w-1 rounded-full bg-brand-500" />
+            <span className="text-[15px] font-semibold text-ink">{g.code}</span>
+            {g.colour && <span className="text-sm text-muted">{g.colour}</span>}
+            <span className="rounded-md bg-faint px-2 py-0.5 text-xs font-medium text-[#475467]">{g.category}</span>
+            <span className="ml-auto flex gap-2 text-xs">
+              <span className={`rounded-md px-2 py-0.5 ${free ? "bg-brand-50 text-brand-700" : "bg-faint text-muted"}`}>Free stock {free}</span>
+              <span className={`rounded-md px-2 py-0.5 ${atTailor ? "bg-sky-50 text-sky-700" : "bg-faint text-muted"}`}>At tailor {atTailor}</span>
+            </span>
           </span>
         </td>
       </tr>
       {g.rows.map((r: any) => (
         <tr key={r.first.order_id}>
-          <td className="font-medium">
+          <td className="!pl-8 text-[14px] font-medium">
             <Link href={`/orders/${r.first.order_id}`} className="hover:text-brand-700 hover:underline">
               {r.first.customer}
             </Link>
           </td>
-          <td className="text-muted">{r.first.order_no}</td>
+          <td className="text-muted">#{r.first.order_no}</td>
           <td className="text-muted">{fmtDate(r.first.order_date)}</td>
           {SIZES.map((s) => (
             <td key={s} className="num !text-center">
@@ -168,18 +172,20 @@ function Group({ g, admin, free, atTailor, span }: { g: any; admin: boolean; fre
           {admin && <td className="num text-muted">{r.first.rate ? "₹" + Number(r.first.rate).toLocaleString("en-IN") : ""}</td>}
         </tr>
       ))}
-      <tr className="bg-[#F3F6F8]">
-        <td colSpan={3} className="text-right text-[12px] font-semibold text-muted">
-          {g.code} total
-        </td>
-        {SIZES.map((s) => (
-          <td key={s} className="num !text-center font-semibold">
-            {g.sizes[s] || ""}
+      {g.rows.length > 1 && (
+        <tr className="[&>td]:bg-[#FCFCFD]">
+          <td colSpan={3} className="!pl-8 text-xs font-medium text-muted">
+            Total
           </td>
-        ))}
-        <td className="num font-bold">{g.total}</td>
-        {admin && <td />}
-      </tr>
+          {SIZES.map((s) => (
+            <td key={s} className="num !text-center font-semibold">
+              {g.sizes[s] || ""}
+            </td>
+          ))}
+          <td className="num font-semibold">{g.total}</td>
+          {admin && <td />}
+        </tr>
+      )}
     </>
   );
 }

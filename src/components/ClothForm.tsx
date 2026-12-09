@@ -32,7 +32,7 @@ export function ClothForm({
   const cols: GridCol[] = [
     { key: "code", label: "Design", kind: "variant", width: 100, placeholder: "2972/1" },
     { key: "colour", label: "Colour", kind: "calc", width: 110, calc: (r) => variant(r.code)?.colour ?? "" },
-    { key: "category", label: "Category", kind: "category", width: 120 },
+    { key: "category", label: "Category", kind: "category", width: 136 },
     { key: "meters", label: "Metres", kind: "decimal", width: 90, sum: true },
     { key: "pcs", label: "Pieces planned", kind: "int", width: 110, sum: true },
   ];

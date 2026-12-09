@@ -66,7 +66,9 @@ function localSql(): Sql {
 }
 
 function neonSql(): Sql {
-  const n = neon(URL_, { types: typeConfig as any });
+  // The HTTP driver ignores a `types` option given to neon(); it only reads the driver-wide parsers.
+  for (const [id, fn] of Object.entries(OVERRIDES)) neonTypes.setTypeParser(Number(id), fn as any);
+  const n = neon(URL_);
   const fn = ((strings: TemplateStringsArray, ...values: unknown[]) => n(strings, ...values)) as unknown as Sql;
   fn.query = (text, values = []) => n.query(text, values as any[]) as unknown as Query;
   fn.transaction = (queries) => n.transaction(queries as any) as Promise<Row[][]>;

@@ -79,3 +79,36 @@ export const statusLabel: Record<string, string> = {
   open: "Open",
   closed: "Closed",
 };
+
+export type StitchNeed = { key: string; variantId: number; categoryId: number; designId: number; code: string; colour: string | null; category: string; sizes: Record<number, number>; total: number };
+
+/**
+ * Size-wise pieces still to stitch for customer orders:
+ * pending (not yet reserved) orders − free stock − pieces already with tailors.
+ * excludeSlip leaves one slip out of "with tailors" (used while editing that slip).
+ */
+export async function stitchNeeds(excludeSlip: number | null = null): Promise<StitchNeed[]> {
+  const rows = await sql`
+    WITH need AS (SELECT variant_id, category_id, size, sum(to_make)::int AS q FROM line_status GROUP BY 1, 2, 3 HAVING sum(to_make) > 0),
+         fr AS (SELECT variant_id, category_id, size, free FROM item_stock),
+         tl AS (SELECT variant_id, category_id, size, sum(pending)::int AS q FROM stitch_status
+                WHERE stitch_order_id IS DISTINCT FROM ${excludeSlip}::int GROUP BY 1, 2, 3)
+    SELECT n.variant_id, n.category_id, n.size, (n.q - greatest(coalesce(fr.free, 0), 0) - coalesce(tl.q, 0))::int AS qty,
+           vi.code, vi.colour, vi.design_id, c.name AS category
+    FROM need n LEFT JOIN fr USING (variant_id, category_id, size) LEFT JOIN tl USING (variant_id, category_id, size)
+    JOIN variant_info vi ON vi.id = n.variant_id JOIN categories c ON c.id = n.category_id
+    WHERE n.q - greatest(coalesce(fr.free, 0), 0) - coalesce(tl.q, 0) > 0
+    ORDER BY vi.design_no DESC, vi.variant_no, c.sort, n.size`;
+  const map = new Map<string, StitchNeed>();
+  for (const r of rows) {
+    const key = `${r.variant_id}:${r.category_id}`;
+    let e = map.get(key);
+    if (!e) {
+      e = { key, variantId: r.variant_id, categoryId: r.category_id, designId: r.design_id, code: r.code, colour: r.colour, category: r.category, sizes: {}, total: 0 };
+      map.set(key, e);
+    }
+    e.sizes[r.size] = Number(r.qty);
+    e.total += Number(r.qty);
+  }
+  return [...map.values()];
+}

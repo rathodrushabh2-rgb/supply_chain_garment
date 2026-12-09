@@ -24,29 +24,29 @@ export function Sidebar({ groups, user }: { groups: NavGroup[]; user: { name: st
 
   const nav = (
     <nav className="flex h-full flex-col">
-      <Link href="/" className="flex items-center gap-2.5 px-4 pb-4 pt-4">
+      <Link href="/" className="flex items-center gap-2.5 px-5 pb-5 pt-5">
         <img src="/icon.svg" alt="" className="h-8 w-8" />
         <span>
-          <span className="block text-[15px] font-bold leading-tight text-white">Logass Ethnic</span>
-          <span className="block text-[11px] text-brand-200/80">Supply chain</span>
+          <span className="block text-[15px] font-semibold leading-tight text-ink">Logass Ethnic</span>
+          <span className="block text-xs text-muted">Supply chain</span>
         </span>
       </Link>
-      <div className="flex-1 space-y-4 overflow-y-auto px-2 pb-4">
+      <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
         {groups.map((g, gi) => (
           <div key={gi}>
-            {g.title && <p className="px-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-brand-200/60">{g.title}</p>}
+            {g.title && <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-[#98A2B3]">{g.title}</p>}
             {g.items.map((i) => {
               const on = i.href === active;
               return (
                 <Link
                   key={i.href}
                   href={i.href}
-                  className={`flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] ${on ? "bg-white/15 font-semibold text-white" : "text-brand-50/85 hover:bg-white/10 hover:text-white"}`}
+                  className={`flex h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition ${on ? "bg-brand-50 font-medium text-brand-800" : "text-[#344054] hover:bg-faint"}`}
                 >
-                  <Icon name={i.icon} size={16} className="shrink-0 opacity-90" />
+                  <Icon name={i.icon} size={17} className={`shrink-0 ${on ? "text-brand-600" : "text-[#98A2B3]"}`} />
                   <span className="flex-1 truncate">{i.label}</span>
                   {!!i.badge && (
-                    <span className={`min-w-5 rounded-full px-1.5 text-center text-[10.5px] font-bold leading-[18px] ${i.tone === "red" ? "bg-red-500 text-white" : i.tone === "amber" ? "bg-amber-400 text-amber-950" : "bg-white/20 text-white"}`}>
+                    <span className={`min-w-5 rounded-full px-1.5 text-center text-[11px] font-medium leading-[18px] ${i.tone === "red" ? "bg-red-50 text-red-700" : i.tone === "amber" ? "bg-amber-50 text-amber-700" : "bg-faint text-[#475467]"}`}>
                       {i.badge}
                     </span>
                   )}
@@ -56,15 +56,15 @@ export function Sidebar({ groups, user }: { groups: NavGroup[]; user: { name: st
           </div>
         ))}
       </div>
-      <div className="border-t border-white/10 p-3">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-sm font-bold text-white">{user.name.slice(0, 1).toUpperCase()}</span>
+      <div className="border-t border-line p-4">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">{user.name.slice(0, 1).toUpperCase()}</span>
           <Link href="/account" className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-semibold text-white">{user.name}</span>
-            <span className="block text-[11px] capitalize text-brand-200/70">{user.role}</span>
+            <span className="block truncate text-[13px] font-medium text-ink">{user.name}</span>
+            <span className="block text-xs capitalize text-muted">{user.role}</span>
           </Link>
           <form action={logout}>
-            <button className="rounded-md p-1.5 text-brand-100/80 hover:bg-white/10 hover:text-white" title="Log out" aria-label="Log out">
+            <button className="rounded-md p-1.5 text-[#98A2B3] hover:bg-faint hover:text-ink" title="Log out" aria-label="Log out">
               <Icon name="logout" size={16} />
             </button>
           </form>
@@ -75,7 +75,7 @@ export function Sidebar({ groups, user }: { groups: NavGroup[]; user: { name: st
 
   return (
     <>
-      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-56 bg-brand-900 lg:block">{nav}</aside>
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-white lg:block">{nav}</aside>
       <div className="no-print sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-line bg-white px-3 lg:hidden">
         <button onClick={() => setOpen(true)} className="rounded-md p-1.5 hover:bg-ground" aria-label="Menu">
           <Icon name="menu" />
@@ -85,7 +85,7 @@ export function Sidebar({ groups, user }: { groups: NavGroup[]; user: { name: st
       {open && (
         <div className="no-print fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-64 bg-brand-900">{nav}</aside>
+          <aside className="absolute inset-y-0 left-0 w-64 bg-white">{nav}</aside>
         </div>
       )}
     </>
