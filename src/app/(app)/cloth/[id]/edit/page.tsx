@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ClothForm } from "@/components/ClothForm";
 import { PageHeader } from "@/components/PageHeader";
 import { sql } from "@/lib/db";
+import { clothCover } from "@/lib/queries";
 import { getCategories, getVariants, getVendors } from "@/lib/refs";
 
 export const metadata = { title: "Edit cloth order" };
@@ -9,7 +10,7 @@ export const metadata = { title: "Edit cloth order" };
 export default async function EditClothPage({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
-  const [[o], lines, clothVendors, designVendors, variants, categories] = await Promise.all([
+  const [[o], lines, clothVendors, designVendors, variants, categories, cover] = await Promise.all([
     sql`SELECT co.*, cv.name AS cloth_vendor, dv.name AS design_vendor FROM cloth_orders co JOIN vendors cv ON cv.id = co.cloth_vendor_id
         LEFT JOIN vendors dv ON dv.id = co.design_vendor_id WHERE co.id = ${id}`,
     sql`SELECT vi.code, c.name AS category, cl.meters, cl.pcs FROM cloth_order_lines cl JOIN variant_info vi ON vi.id = cl.variant_id
@@ -18,6 +19,7 @@ export default async function EditClothPage({ params }: { params: Promise<{ id: 
     getVendors("design"),
     getVariants(),
     getCategories(),
+    clothCover(),
   ]);
   if (!o) notFound();
   return (
@@ -30,6 +32,7 @@ export default async function EditClothPage({ params }: { params: Promise<{ id: 
         designVendors={designVendors}
         variants={variants}
         categories={categories}
+        cover={cover}
       />
     </>
   );

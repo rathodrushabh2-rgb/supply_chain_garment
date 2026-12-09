@@ -26,6 +26,8 @@ export function DesignForm({
   const [variants, setVariants] = useState<V[]>(initial.length ? initial : [{ no: 1, colour: "" }]);
   const [designNo, setDesignNo] = useState(String(d.design_no ?? nextNo ?? ""));
   const fixed = new Set(initial.map((v) => v.no)); // existing colours keep their number
+  // What is typed in the "No. of colours" box (may be empty while editing).
+  const [countText, setCountText] = useState(String(initial.length || 1));
 
   const setCount = (n: number) => {
     if (!Number.isInteger(n) || n < 1 || n > 99) return;
@@ -66,7 +68,18 @@ export function DesignForm({
         </div>
         <div>
           <label className="label">No. of colours</label>
-          <input type="number" min={Math.max(1, initial.length)} max={99} value={variants.length} onChange={(e) => setCount(Number(e.target.value))} className="input" />
+          <input
+            inputMode="numeric"
+            value={countText}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => {
+              const t = e.target.value.replace(/\D/g, "").slice(0, 2);
+              setCountText(t);
+              if (t && Number(t) >= Math.max(1, initial.length)) setCount(Number(t));
+            }}
+            onBlur={() => setCountText(String(variants.length))}
+            className="input"
+          />
         </div>
       </div>
 
@@ -85,13 +98,25 @@ export function DesignForm({
                 className="h-9 min-w-0 flex-1 px-2.5 text-sm uppercase outline-none"
               />
               {!fixed.has(v.no) && variants.length > 1 && (
-                <button type="button" className="px-2 text-muted hover:text-red-600" onClick={() => setVariants((vs) => vs.filter((_, j) => j !== i))} title="Remove">
+                <button type="button" className="px-2 text-muted hover:text-red-600" onClick={() => {
+                    setVariants((vs) => vs.filter((_, j) => j !== i));
+                    setCountText(String(variants.length - 1));
+                  }}
+                  title="Remove"
+                >
                   ×
                 </button>
               )}
             </div>
           ))}
-          <button type="button" className="btn-secondary h-9 border-dashed" onClick={() => setCount(variants.length + 1)}>
+          <button
+            type="button"
+            className="btn-secondary h-9 border-dashed"
+            onClick={() => {
+              setCount(variants.length + 1);
+              setCountText(String(variants.length + 1));
+            }}
+          >
             + Colour
           </button>
         </div>

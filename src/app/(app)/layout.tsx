@@ -19,8 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     {
       title: "Customer orders",
       items: [
-        { href: "/orders/new", label: "New order", icon: "plus" },
-        { href: "/orders", label: "All orders", icon: "orders" },
+        { href: "/orders", label: "Orders", icon: "orders" },
         { href: "/orders/by-design", label: "Design-wise sheet", icon: "grid" },
       ],
     },
@@ -30,13 +29,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/cloth", label: "Cloth & design", icon: "cloth", badge: c.at_designer },
         { href: "/stitch", label: "Stitching", icon: "scissors", badge: c.overdue, tone: "red" },
         { href: "/stock", label: "Stock", icon: "box" },
-        { href: "/allocate", label: "Reserve for orders", icon: "link" },
       ],
     },
     {
       title: "Dispatch",
       items: [
-        { href: "/dispatch", label: "Dispatches", icon: "truck", badge: c.ready, tone: "amber" },
+        { href: "/dispatch", label: "Dispatch", icon: "truck", badge: c.ready, tone: "amber" },
         ...(admin ? [{ href: "/payments", label: "Payments", icon: "rupee" }] : []),
       ],
     },

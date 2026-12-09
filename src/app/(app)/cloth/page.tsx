@@ -5,6 +5,7 @@ import { Tabs } from "@/components/Tabs";
 import { daysLeft } from "@/lib/dates";
 import { CLOTH_TONES, clothState } from "@/lib/status";
 import { sql } from "@/lib/db";
+import { quickClothStatus } from "@/app/actions/production";
 
 export const metadata = { title: "Cloth & design" };
 
@@ -22,7 +23,28 @@ export default async function ClothPage({ searchParams }: { searchParams: Promis
   const all = rows.map((r) => {
     const state = clothState(r as any);
     const left = r.status === "at_designer" ? daysLeft(r.design_due) : null;
-    return { ...r, state, href: `/cloth/${r.id}`, cvh: `/vendors/${r.cv_id}`, dvh: r.dv_id ? `/vendors/${r.dv_id}` : undefined, days_left: left };
+    // The one next step for this order, as a button in the list.
+    let next = "";
+    let nextHref: string | undefined;
+    if (r.status === "ordered") {
+      next = r.dv_id ? "Mark at designer" : "Send to designer →";
+      if (!r.dv_id) nextHref = `/cloth/${r.id}`;
+    } else if (r.status === "at_designer") next = "Mark design received";
+    else if (r.status === "received" && r.to_issue > 0) {
+      next = "Give to tailor →";
+      nextHref = `/stitch/new?cloth=${r.id}`;
+    }
+    return {
+      ...r,
+      state,
+      href: `/cloth/${r.id}`,
+      cvh: `/vendors/${r.cv_id}`,
+      dvh: r.dv_id ? `/vendors/${r.dv_id}` : undefined,
+      days_left: left,
+      next,
+      nextHref,
+      arg: `${r.id}:${r.status === "ordered" ? "at_designer" : "received"}`,
+    };
   });
   const open = (s: string) => s !== "Cancelled" && s !== "All given to tailor";
   const filtered = all.filter((r) =>
@@ -31,18 +53,20 @@ export default async function ClothPage({ searchParams }: { searchParams: Promis
   const cols: Column[] = [
     { key: "order_no", label: "Order no", hrefKey: "href", bold: true },
     { key: "order_date", label: "Date", type: "date" },
-    { key: "cloth_vendor", label: "Cloth vendor", hrefKey: "cvh" },
-    { key: "fabric", label: "Fabric" },
-    { key: "design_vendor", label: "Design vendor", hrefKey: "dvh" },
-    { key: "job_no", label: "Job no" },
+    { key: "state", label: "Status", type: "badge", tones: CLOTH_TONES },
+    { key: "next", label: "Next step", type: "action", hrefKey: "nextHref", argKey: "arg" },
     { key: "designs", label: "Designs" },
-    { key: "meters", label: "Metres", type: "int", sum: true },
     { key: "pcs", label: "Pcs planned", type: "int", sum: true },
-    { key: "to_issue", label: "Pcs not yet with tailor", type: "int", sum: true, blankZero: true },
+    { key: "to_issue", label: "Pcs to give tailor", type: "int", sum: true, blankZero: true },
+    { key: "design_vendor", label: "Design vendor", hrefKey: "dvh" },
     { key: "design_due", label: "Design due", type: "date" },
     { key: "days_left", label: "Days left", type: "int" },
-    { key: "state", label: "Status", type: "badge", tones: CLOTH_TONES },
+    { key: "cloth_vendor", label: "Cloth vendor", hrefKey: "cvh" },
+    { key: "fabric", label: "Fabric" },
+    { key: "job_no", label: "Job no" },
+    { key: "meters", label: "Metres", type: "int", sum: true },
   ];
+
   const n = (f: (r: (typeof all)[number]) => boolean) => all.filter(f).length;
   return (
     <>
@@ -61,6 +85,7 @@ export default async function ClothPage({ searchParams }: { searchParams: Promis
         ]}
       />
       <DataTable
+        onAction={quickClothStatus}
         columns={cols}
         rows={filtered}
         fileName={`cloth-${show}`}

@@ -29,22 +29,15 @@ export default async function NewDispatchPage({ searchParams }: { searchParams: 
     : [{ n: 0 }];
   return (
     <>
-      <PageHeader title="New dispatch" sub="Send reserved pieces to the customer. Only pieces marked 'dispatch pending' can be sent." back={{ href: "/dispatch", label: "Dispatches" }} />
+      <PageHeader title="New dispatch" sub="Pieces that are ready for this customer, pre-filled. Change the numbers if you send fewer." back={{ href: "/dispatch", label: "Dispatches" }} />
       {!customers.length && (
         <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          Nothing is ready to dispatch. First{" "}
-          <Link href="/allocate" className="link">
-            reserve free stock
-          </Link>{" "}
-          for customer orders.
+          Nothing is ready to send yet. Pieces become ready here when they come back from the tailor (or from stock) for a customer&apos;s order.
         </p>
       )}
       {customerId && pendingNotReady.n > 0 && (
         <p className="mb-3 text-sm text-muted">
-          This customer has {pendingNotReady.n} more pcs on order that are not reserved yet.{" "}
-          <Link href={`/allocate?customer=${customerId}`} className="link">
-            Reserve from stock
-          </Link>
+          {pendingNotReady.n} more pcs of this customer&apos;s orders are still being made.
         </p>
       )}
       <DispatchForm key={customerId ?? 0} customers={customers as any} customerId={customerId} lines={safe} billNo={billNo} today={today()} admin={admin} />

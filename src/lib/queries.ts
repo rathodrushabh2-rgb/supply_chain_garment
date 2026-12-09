@@ -80,7 +80,7 @@ export const statusLabel: Record<string, string> = {
   closed: "Closed",
 };
 
-export type StitchNeed = { key: string; variantId: number; categoryId: number; designId: number; code: string; colour: string | null; category: string; sizes: Record<number, number>; total: number };
+export type StitchNeed = { key: string; variantId: number; categoryId: number; designId: number; code: string; colour: string | null; category: string; sizes: Record<number, number>; total: number; customers: string };
 
 /**
  * Size-wise pieces still to stitch for customer orders:
@@ -88,6 +88,7 @@ export type StitchNeed = { key: string; variantId: number; categoryId: number; d
  * excludeSlip leaves one slip out of "with tailors" (used while editing that slip).
  */
 export async function stitchNeeds(excludeSlip: number | null = null): Promise<StitchNeed[]> {
+  const who = await waitingCustomers();
   const rows = await sql`
     WITH need AS (SELECT variant_id, category_id, size, sum(to_make)::int AS q FROM line_status GROUP BY 1, 2, 3 HAVING sum(to_make) > 0),
          fr AS (SELECT variant_id, category_id, size, free FROM item_stock),
@@ -104,11 +105,35 @@ export async function stitchNeeds(excludeSlip: number | null = null): Promise<St
     const key = `${r.variant_id}:${r.category_id}`;
     let e = map.get(key);
     if (!e) {
-      e = { key, variantId: r.variant_id, categoryId: r.category_id, designId: r.design_id, code: r.code, colour: r.colour, category: r.category, sizes: {}, total: 0 };
+      e = { key, variantId: r.variant_id, categoryId: r.category_id, designId: r.design_id, code: r.code, colour: r.colour, category: r.category, sizes: {}, total: 0, customers: who[key] ?? "" };
       map.set(key, e);
     }
     e.sizes[r.size] = Number(r.qty);
     e.total += Number(r.qty);
   }
   return [...map.values()];
+}
+
+/** "variantId:categoryId" -> customers still waiting for pieces, oldest order first ("Jinesh 4 · Rushabh 2"). */
+export async function waitingCustomers(): Promise<Record<string, string>> {
+  const rows = await sql`
+    SELECT ls.variant_id || ':' || ls.category_id AS key, cu.name, sum(ls.to_make)::int AS q, min(ls.order_date) AS first
+    FROM line_status ls JOIN customers cu ON cu.id = ls.customer_id
+    WHERE ls.to_make > 0 GROUP BY 1, cu.name ORDER BY 1, first, cu.name`;
+  const out: Record<string, string> = {};
+  for (const r of rows) out[r.key] = (out[r.key] ? out[r.key] + " · " : "") + `${r.name} ${r.q}`;
+  return out;
+}
+
+export type Cover = { key: string; code: string; colour: string | null; category: string; pending: number; short: number; customers: string };
+
+/** Per design colour + category: pieces pending on customer orders and how many are not yet covered by any cloth. */
+export async function clothCover(): Promise<Cover[]> {
+  const [rows, who] = await Promise.all([
+    sql`SELECT p.variant_id || ':' || p.category_id AS key, vi.code, vi.colour, c.name AS category, p.pending, p.short
+        FROM item_plan p JOIN variant_info vi ON vi.id = p.variant_id JOIN categories c ON c.id = p.category_id
+        WHERE p.pending > 0 ORDER BY vi.design_no DESC, vi.variant_no, c.sort`,
+    waitingCustomers(),
+  ]);
+  return rows.map((r) => ({ key: r.key, code: r.code, colour: r.colour, category: r.category, pending: Number(r.pending), short: Number(r.short), customers: who[r.key] ?? "" }));
 }

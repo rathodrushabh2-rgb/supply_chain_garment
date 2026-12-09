@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { auditQuery, nextNo, sql } from "@/lib/db";
+import { auditQuery, autoAssignQuery, nextNo, sql } from "@/lib/db";
 import type { ImportRow } from "@/lib/importParse";
 import { isSize } from "@/lib/sizes";
 import { validDate } from "@/lib/validate";
@@ -77,6 +77,7 @@ export async function importOrders(payload: { categoryId: number; date: string; 
         SELECT x.id, x.no, x.c, x.d, x.n, ${me.id} FROM jsonb_to_recordset(${JSON.stringify(orders)}::jsonb) AS x(id int, no text, c int, d date, n text)`,
     sql`INSERT INTO order_lines (order_id, variant_id, category_id, size, qty, rate)
         SELECT x.o, x.v, ${categoryId}, x.s, x.q, x.r FROM jsonb_to_recordset(${JSON.stringify(lines)}::jsonb) AS x(o int, v int, s int, q int, r numeric)`,
+    autoAssignQuery(),
     auditQuery(me.id, "import_orders", "order", null, { orders: orders.length, lines: lines.length }),
   ]);
   revalidatePath("/orders");

@@ -26,14 +26,14 @@ export async function allocate(_: ActionResult, fd: FormData): Promise<ActionRes
   const me = await requireUser();
   const moves = parseMoves(String(fd.get("moves") ?? "[]"));
   if (typeof moves === "string") return { error: moves };
-  if (!moves.length) return { error: "Enter how many pieces to reserve." };
+  if (!moves.length) return { error: "Enter how many pieces." };
   const json = JSON.stringify(moves);
   try {
     await sql.transaction([
       sql`SELECT scm_assert(NOT EXISTS (
             SELECT 1 FROM jsonb_to_recordset(${json}::jsonb) AS x(id int, q int) LEFT JOIN line_status ls ON ls.id = x.id
             WHERE ls.id IS NULL OR ls.order_status <> 'open' OR (x.q > 0 AND x.q > ls.qty - ls.allocated) OR (x.q < 0 AND -x.q > ls.ready)
-          ), 'Some quantities are more than what is still needed (or reserved). Refresh the page and try again.')`,
+          ), 'Some quantities are more than what is still needed (or ready to send). Refresh the page and try again.')`,
       sql`UPDATE order_lines ol SET allocated = ol.allocated + x.q FROM jsonb_to_recordset(${json}::jsonb) AS x(id int, q int) WHERE ol.id = x.id`,
       sql`SELECT scm_assert(NOT EXISTS (
             SELECT 1 FROM item_stock s JOIN order_lines ol ON ol.variant_id = s.variant_id AND ol.category_id = s.category_id AND ol.size = s.size
@@ -47,7 +47,7 @@ export async function allocate(_: ActionResult, fd: FormData): Promise<ActionRes
   revalidatePath("/allocate");
   const reserved = moves.filter((m) => m.q > 0).reduce((t, m) => t + m.q, 0);
   const released = -moves.filter((m) => m.q < 0).reduce((t, m) => t + m.q, 0);
-  return { ok: [reserved && `${reserved} pcs reserved (dispatch pending)`, released && `${released} pcs released to stock`].filter(Boolean).join(" · ") + "." };
+  return { ok: [reserved && `${reserved} pcs now ready to send`, released && `${released} pcs taken back`].filter(Boolean).join(" · ") + "." };
 }
 
 export async function saveDispatch(_: ActionResult, fd: FormData): Promise<ActionResult> {

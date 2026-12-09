@@ -109,3 +109,26 @@ export async function getSettings(): Promise<Record<string, string>> {
   const rows = await sql`SELECT key, value FROM settings`;
   return Object.fromEntries(rows.map((r) => [r.key, r.value]));
 }
+
+/**
+ * Gives free finished stock to waiting customer orders, oldest order first, size by size.
+ * Returns one row per order line that received pieces. Safe to run any time (inside a transaction too).
+ */
+export function autoAssignQuery() {
+  return sql`
+    UPDATE order_lines ol SET allocated = ol.allocated + g.give
+    FROM (
+      SELECT n.id, least(n.need, f.free - (n.cum - n.need))::int AS give
+      FROM (
+        SELECT ls.id, ls.variant_id, ls.category_id, ls.size, ls.qty - ls.allocated AS need,
+               sum(ls.qty - ls.allocated) OVER (PARTITION BY ls.variant_id, ls.category_id, ls.size
+                                                ORDER BY ls.order_date, ls.order_id, ls.id) AS cum
+        FROM line_status ls WHERE ls.order_status = 'open' AND ls.qty > ls.allocated
+      ) n
+      JOIN (SELECT variant_id, category_id, size, free FROM item_stock WHERE free > 0) f
+        ON f.variant_id = n.variant_id AND f.category_id = n.category_id AND f.size = n.size
+      WHERE f.free - (n.cum - n.need) > 0
+    ) g
+    WHERE ol.id = g.id
+    RETURNING ol.id, ol.order_id, g.give`;
+}

@@ -10,7 +10,7 @@ export function StockAdjustForm({ variants, categories, admin }: { variants: Var
   const [rows, setRows] = useState<GridRow[]>([{}]);
   const { variant } = useMemo(() => makeLookups(variants, categories), [variants, categories]);
   const cols: GridCol[] = [
-    { key: "code", label: "Design", kind: "variant", width: 96, placeholder: "2972/1" },
+    { key: "code", label: "Design", kind: "variant", width: 96 },
     { key: "colour", label: "Colour", kind: "calc", width: 90, calc: (r) => variant(r.code)?.colour ?? "" },
     { key: "category", label: "Category", kind: "category", width: 136 },
     ...sizeGridCols(),

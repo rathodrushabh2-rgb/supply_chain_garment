@@ -87,11 +87,6 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <Link href={`/orders/${id}/edit`} className="btn-secondary">
               Edit
             </Link>
-            {tot.pending - tot.ready > 0 && (
-              <Link href={`/allocate?order=${id}`} className="btn-secondary">
-                Reserve from stock
-              </Link>
-            )}
             {tot.ready > 0 && (
               <Link href={`/dispatch/new?customer=${o.customer_id}`} className="btn-primary">
                 Dispatch {tot.ready} pcs
@@ -101,7 +96,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         )}
         <PrintButton />
         {admin && o.status === "open" && (
-          <ConfirmButton action={cancelOrder.bind(null, id)} confirm="Cancel this order? Reserved pieces go back to free stock." className="btn-ghost text-red-600">
+          <ConfirmButton action={cancelOrder.bind(null, id)} confirm="Cancel this order? Its ready pieces go to the next waiting order, or to stock." className="btn-ghost text-red-600">
             Cancel order
           </ConfirmButton>
         )}
@@ -123,7 +118,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       </div>
       {ready.length > 0 && (
         <>
-          <h2 className="h2 mb-2">Ready to dispatch (reserved)</h2>
+          <h2 className="h2 mb-2">Ready to send</h2>
           <div className="mb-6">
             <DataTable columns={sizeOnly} rows={ready} fileName={`order-${o.order_no}-ready`} searchable={false} maxHeight="none" />
           </div>

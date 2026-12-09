@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Icon } from "./Icon";
 import { fmtDate } from "@/lib/dates";
 
@@ -9,7 +9,9 @@ export type Tone = "green" | "red" | "amber" | "blue" | "gray" | "violet";
 export type Column = {
   key: string;
   label: string;
-  type?: "text" | "int" | "money" | "date" | "badge";
+  type?: "text" | "int" | "money" | "date" | "badge" | "action";
+  /** For type "action": row field passed to the table's onAction (when the row has no link). */
+  argKey?: string;
   /** Show a total in the footer. */
   sum?: boolean;
   /** Row field holding a link for this cell. */
@@ -70,6 +72,7 @@ export function DataTable({
   maxHeight = "calc(100vh - 220px)",
   empty = "Nothing here yet.",
   toolbar,
+  onAction,
 }: {
   columns: Column[];
   rows: TableRow[];
@@ -78,7 +81,10 @@ export function DataTable({
   maxHeight?: string;
   empty?: string;
   toolbar?: React.ReactNode;
+  /** Server action run by "action" cells; may return a message to show. */
+  onAction?: (arg: string) => Promise<string | void>;
 }) {
+  const [busy, startAction] = useTransition();
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
 
@@ -152,7 +158,27 @@ export function DataTable({
                   const href = c.hrefKey ? (r[c.hrefKey] as string | undefined) : undefined;
                   let content: React.ReactNode = text;
                   if (c.type === "badge" && text) content = <span className={`badge ${TONES[c.tones?.[text] ?? "gray"]}`}>{text}</span>;
-                  if (href && text) content = <Link href={href} className="link">{content}</Link>;
+                  if (c.type === "action" && text) {
+                    content = href ? (
+                      <Link href={href} className="btn-secondary btn-sm">
+                        {text}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="btn-secondary btn-sm"
+                        onClick={() =>
+                          startAction(async () => {
+                            const msg = await onAction?.(String(r[c.argKey ?? ""] ?? ""));
+                            if (msg) window.alert(msg);
+                          })
+                        }
+                      >
+                        {text}
+                      </button>
+                    );
+                  } else if (href && text) content = <Link href={href} className="link">{content}</Link>;
                   return (
                     <td
                       key={c.key}

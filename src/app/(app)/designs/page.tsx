@@ -28,7 +28,7 @@ export default async function DesignsPage() {
     { key: "colour_list", label: "Colour list" },
     { key: "pending", label: "Pending orders", type: "int", sum: true, blankZero: true, bold: true },
     { key: "at_tailor", label: "At tailor", type: "int", sum: true, blankZero: true },
-    { key: "free", label: "Free stock", type: "int", sum: true, blankZero: true },
+    { key: "free", label: "In stock", type: "int", sum: true, blankZero: true },
     { key: "created", label: "Created", type: "date" },
   ];
   return (

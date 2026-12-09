@@ -10,7 +10,10 @@ import { addDaysSkipSundays, fmtDate } from "@/lib/dates";
 import type { StitchNeed } from "@/lib/queries";
 import { SIZES } from "@/lib/sizes";
 
-type ClothOpt = { id: number; label: string; left: Record<string, number> };
+import type { ClothOpt } from "@/lib/stitchRefs";
+
+/** One suggestion line: what orders still need, and (for a cloth order) what the cloth can make. */
+type Sug = { key: string; code: string; colour: string | null; category: string; sizes: Record<number, number>; total: number; cloth?: number; extra: number; customers: string };
 
 export function StitchForm({
   slip,
@@ -54,7 +57,7 @@ export function StitchForm({
   const due = days !== "" ? addDaysSkipSundays(date, Number(days)) : null;
 
   const cols: GridCol[] = [
-    { key: "code", label: "Design", kind: "variant", width: 96, placeholder: "2972/1" },
+    { key: "code", label: "Design", kind: "variant", width: 96 },
     { key: "colour", label: "Colour", kind: "calc", width: 90, calc: (r) => variant(r.code)?.colour ?? "" },
     { key: "category", label: "Category", kind: "category", width: 136 },
     ...sizeGridCols(),
@@ -85,15 +88,52 @@ export function StitchForm({
     return key === "code" || key === "category" ? withNeed(out) : out;
   };
 
-  // Suggestions shown above the grid: for the chosen cloth order's designs, else everything pending.
-  const shown = left ? needs.filter((n) => left[n.key] !== undefined) : needs;
-  const useNeed = (list: StitchNeed[]) => {
-    const next = rows.filter((r) => Object.values(r).some((v) => v && String(v).trim()));
-    for (const n of list) {
-      const sizes = Object.fromEntries(SIZES.map((s) => ["s" + s, n.sizes[s] ? String(n.sizes[s]) : ""]));
-      const i = next.findIndex((r) => needFor(r)?.key === n.key);
+  // Suggestions above the grid: the chosen cloth order's designs (with extra pieces the cloth can make), else everything pending.
+  const clothOpt = clothOrders.find((c) => String(c.id) === cloth);
+  const sugs: Sug[] = clothOpt
+    ? clothOpt.items.map((it) => {
+        const n = needMap.get(it.key);
+        const pcs = clothOpt.left[it.key] ?? 0;
+        return {
+          key: it.key,
+          code: it.code,
+          colour: n?.colour ?? variant(it.code)?.colour ?? null,
+          category: it.category,
+          sizes: n?.sizes ?? {},
+          total: n?.total ?? 0,
+          cloth: pcs,
+          extra: Math.max(pcs - (n?.total ?? 0), 0),
+          customers: n?.customers ?? "",
+        };
+      })
+    : needs.map((n) => ({ ...n, extra: 0 }));
+
+  const keyOf = (r: GridRow) => {
+    const v = variant(r.code);
+    const c = category(r.category);
+    return v && c ? `${v.id}:${c.id}` : "";
+  };
+  const filled = () => rows.filter((r) => Object.values(r).some((v) => v && String(v).trim()));
+  const useSug = (list: Sug[], withExtra: boolean) => {
+    const next = filled();
+    for (const g of list) {
+      const sz = withExtra ? spread(g.sizes, g.extra) : g.sizes;
+      const sizes = Object.fromEntries(SIZES.map((s) => ["s" + s, sz[s] ? String(sz[s]) : ""]));
+      const i = next.findIndex((r) => keyOf(r) === g.key);
       if (i >= 0) next[i] = { ...next[i], ...sizes };
-      else next.push({ code: n.code, category: n.category, ...sizes });
+      else next.push({ code: g.code, category: g.category, ...sizes });
+    }
+    setRows([...next, {}]);
+  };
+  // Choosing a cloth order puts its designs in the grid, sized by what orders need.
+  const chooseCloth = (v: string) => {
+    setCloth(v);
+    const opt = clothOrders.find((c) => String(c.id) === v);
+    if (!opt) return;
+    const next = filled();
+    for (const it of opt.items) {
+      if (next.some((r) => keyOf(r) === it.key)) continue;
+      next.push(withNeed({ code: it.code, category: it.category }));
     }
     setRows([...next, {}]);
   };
@@ -129,7 +169,7 @@ export function StitchForm({
         </div>
         <div className="sm:col-span-5">
           <label className="label">From cloth order (optional)</label>
-          <select name="cloth_order_id" value={cloth} onChange={(e) => setCloth(e.target.value)} className="input">
+          <select name="cloth_order_id" value={cloth} onChange={(e) => chooseCloth(e.target.value)} className="input">
             <option value="">— none —</option>
             {clothOrders.map((c) => (
               <option key={c.id} value={c.id}>
@@ -143,7 +183,7 @@ export function StitchForm({
           <input name="notes" defaultValue={slip.notes ?? ""} className="input" />
         </div>
       </div>
-      {shown.length > 0 && <NeedPanel needs={shown} onUse={useNeed} forCloth={!!left} />}
+      {sugs.length > 0 && <SuggestPanel sugs={sugs} onUse={useSug} forCloth={!!clothOpt} />}
       <EntryGrid cols={cols} rows={rows} onChange={setRows} variants={variants} categories={categories} derive={derive} minRows={4} />
       <div className="flex items-center gap-3">
         <SubmitButton>{slip.id ? "Save changes" : "Save stitch order"}</SubmitButton>
@@ -196,59 +236,106 @@ export function ReceiveForm({ id, initialRows, today, variants, categories }: { 
 
 const hasSizes = (r: GridRow) => SIZES.some((s) => r["s" + s] && String(r["s" + s]).trim() !== "");
 
-/** Sizes still needed for customer orders, with buttons to copy them into the slip. */
-function NeedPanel({ needs, onUse, forCloth }: { needs: StitchNeed[]; onUse: (n: StitchNeed[]) => void; forCloth: boolean }) {
-  const used = SIZES.filter((s) => needs.some((n) => n.sizes[s]));
+/** Adds `extra` pieces across sizes in the same proportion as `base` (or a usual size curve). */
+function spread(base: Record<number, number>, extra: number): Record<number, number> {
+  const out: Record<number, number> = { ...base };
+  if (extra <= 0) return out;
+  const has = Object.values(base).some((q) => q > 0);
+  const w: Record<number, number> = has ? base : { 36: 1, 38: 2, 40: 2, 42: 2, 44: 1 };
+  const tot = Object.values(w).reduce((a, b) => a + b, 0);
+  const parts = Object.entries(w).map(([size, q]) => ({ size: Number(size), exact: (extra * q) / tot }));
+  let given = 0;
+  for (const p of parts) {
+    const f = Math.floor(p.exact);
+    out[p.size] = (out[p.size] ?? 0) + f;
+    given += f;
+  }
+  parts.sort((a, b) => (b.exact % 1) - (a.exact % 1));
+  for (let i = 0; given < extra; i++, given++) out[parts[i % parts.length].size] += 1;
+  return out;
+}
+
+/** What customer orders still need (and what the cloth can make), with buttons to copy into the slip. */
+function SuggestPanel({ sugs, onUse, forCloth }: { sugs: Sug[]; onUse: (s: Sug[], withExtra: boolean) => void; forCloth: boolean }) {
+  const used = SIZES.filter((s) => sugs.some((g) => g.sizes[s]));
+  const anyExtra = sugs.some((g) => g.extra > 0);
   return (
     <details open className="card overflow-hidden border-amber-200">
       <summary className="flex cursor-pointer flex-wrap items-center gap-2 bg-amber-50 px-4 py-2.5">
-        <span className="h2 text-amber-900">Suggested sizes from pending customer orders</span>
-        <span className="text-xs text-amber-800">
-          {forCloth ? "for the designs on this cloth order" : "all designs"} · pending orders − free stock − already with tailors
+        <span className="h2 text-amber-900">{forCloth ? "What this cloth should make" : "Sizes still needed for customer orders"}</span>
+        <span className="text-xs text-amber-800">orders waiting − stock − already with tailors</span>
+        <span className="ml-auto flex gap-2">
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={(e) => {
+              e.preventDefault();
+              onUse(sugs.filter((g) => g.total > 0), false);
+            }}
+          >
+            Use orders
+          </button>
+          {anyExtra && (
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={(e) => {
+                e.preventDefault();
+                onUse(sugs, true);
+              }}
+            >
+              Use orders + extra
+            </button>
+          )}
         </span>
-        <button
-          type="button"
-          className="btn-secondary btn-sm ml-auto"
-          onClick={(e) => {
-            e.preventDefault();
-            onUse(needs);
-          }}
-        >
-          Use all {needs.length > 1 ? `(${needs.length})` : ""}
-        </button>
       </summary>
-      <div className="max-h-64 overflow-auto">
+      <div className="max-h-72 overflow-auto">
         <table className="xl">
           <thead>
             <tr>
               <th>Design</th>
-              <th>Colour</th>
               <th>Category</th>
               {used.map((s) => (
                 <th key={s} className="!text-center">
                   {s}
                 </th>
               ))}
-              <th className="!text-right">Total</th>
+              <th className="!text-right">Orders need</th>
+              {forCloth && <th className="!text-right">Cloth makes</th>}
+              {forCloth && <th className="!text-right">Extra</th>}
+              <th>For (oldest order first)</th>
               <th />
             </tr>
           </thead>
           <tbody>
-            {needs.map((n) => (
-              <tr key={n.key}>
-                <td className="font-semibold">{n.code}</td>
-                <td className="text-muted">{n.colour}</td>
-                <td className="text-muted">{n.category}</td>
+            {sugs.map((g) => (
+              <tr key={g.key}>
+                <td>
+                  <span className="font-semibold">{g.code}</span> <span className="text-muted">{g.colour}</span>
+                </td>
+                <td className="text-muted">{g.category}</td>
                 {used.map((s) => (
                   <td key={s} className="num !text-center">
-                    {n.sizes[s] || ""}
+                    {g.sizes[s] || ""}
                   </td>
                 ))}
-                <td className="num font-semibold">{n.total}</td>
-                <td className="text-center">
-                  <button type="button" className="link text-xs" onClick={() => onUse([n])}>
-                    Use
-                  </button>
+                <td className="num font-semibold">{g.total || "—"}</td>
+                {forCloth && <td className="num">{g.cloth}</td>}
+                {forCloth && <td className={`num ${g.extra ? "font-semibold text-sky-700" : "text-muted"}`}>{g.extra || "—"}</td>}
+                <td className="max-w-[320px] truncate text-muted" title={g.customers}>
+                  {g.customers || (forCloth ? "No orders yet — for stock" : "")}
+                </td>
+                <td className="whitespace-nowrap text-right">
+                  {g.total > 0 && (
+                    <button type="button" className="link text-xs" onClick={() => onUse([g], false)}>
+                      Use
+                    </button>
+                  )}
+                  {g.extra > 0 && (
+                    <button type="button" className="link ml-3 text-xs" onClick={() => onUse([g], true)}>
+                      Use + {g.extra} extra
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

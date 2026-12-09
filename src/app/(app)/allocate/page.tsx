@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Tabs } from "@/components/Tabs";
 import { sql } from "@/lib/db";
 
-export const metadata = { title: "Reserve for orders" };
+export const metadata = { title: "Change who gets stock" };
 
 export default async function AllocatePage({ searchParams }: { searchParams: Promise<{ tab?: string; order?: string; stitch?: string; customer?: string; received?: string }> }) {
   const sp = await searchParams;
@@ -42,8 +42,8 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader
-        title="Reserve stock for orders"
-        sub="Finished pieces are either reserved for a customer (dispatch pending) or stay as free stock for future orders."
+        title="Change who gets stock"
+        sub="Pieces go to waiting orders automatically, oldest first. Use this only to change that."
       >
         <Link href="/stock" className="btn-secondary">
           Stock
@@ -52,17 +52,11 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
           Dispatch
         </Link>
       </PageHeader>
-      {sp.received && (
-        <p className="mb-3 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-800">
-          ✓ {sp.received} pcs received from the tailor and added to stock.{" "}
-          {rows.length ? "Reserve them for waiting orders below, or leave them as stock." : "No pending orders need these sizes — they stay as free stock."}
-        </p>
-      )}
       <Tabs
         active={tab}
         tabs={[
-          { key: "reserve", label: "Reserve free stock", href: qs("reserve") },
-          { key: "release", label: "Reserved (dispatch pending)", href: qs("release") },
+          { key: "reserve", label: "Give stock to an order", href: qs("reserve") },
+          { key: "release", label: "Take back from a customer", href: qs("release") },
         ]}
       />
       {filter && (
@@ -77,12 +71,12 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
         <AllocateTable key={tab + rows.length} rows={rows as AllocRow[]} mode={tab} />
       ) : (
         <div className="card-pad text-sm text-muted">
-          {tab === "reserve" ? "No free stock matches a pending order right now." : "Nothing is reserved right now."}
+          {tab === "reserve" ? "No stock matches a waiting order right now." : "Nothing is ready to send right now."}
         </div>
       )}
       {tab === "reserve" && free.unwanted > 0 && (
         <p className="mt-4 text-sm text-muted">
-          {free.unwanted} pcs of free stock have no pending order — they stay in{" "}
+          {free.unwanted} pcs in stock have no waiting order — they stay in{" "}
           <Link href="/stock" className="link">
             stock
           </Link>

@@ -22,7 +22,7 @@ export default async function StitchPage({ searchParams }: { searchParams: Promi
     state: slipState(r as any),
     days_left: r.status === "open" && r.pending > 0 ? daysLeft(r.due_date) : null,
     href: `/stitch/${r.id}`,
-    receive: r.status === "open" && r.pending > 0 ? "Receive pieces →" : "",
+    receive: r.status === "open" && r.pending > 0 ? "Receive pieces" : "",
     rhref: `/stitch/${r.id}/receive`,
     th: `/vendors/${r.tailor_id}`,
   }));
@@ -31,6 +31,8 @@ export default async function StitchPage({ searchParams }: { searchParams: Promi
   const cols: Column[] = [
     { key: "slip_no", label: "Slip no", hrefKey: "href", bold: true },
     { key: "tailor", label: "Tailor", hrefKey: "th" },
+    { key: "state", label: "Status", type: "badge", tones: SLIP_TONES },
+    { key: "receive", label: "Next step", type: "action", hrefKey: "rhref" },
     { key: "issue_date", label: "Given", type: "date" },
     { key: "due_date", label: "Due", type: "date" },
     { key: "days_left", label: "Days left", type: "int" },
@@ -39,8 +41,7 @@ export default async function StitchPage({ searchParams }: { searchParams: Promi
     { key: "issued", label: "Given pcs", type: "int", sum: true },
     { key: "received", label: "Received", type: "int", sum: true, blankZero: true },
     { key: "pending", label: "Pending", type: "int", sum: true, blankZero: true, bold: true },
-    { key: "state", label: "Status", type: "badge", tones: SLIP_TONES },
-    { key: "receive", label: "", hrefKey: "rhref" },
+
   ];
   const n = (f: (s: string) => boolean) => all.filter((r) => f(r.state)).length;
   return (

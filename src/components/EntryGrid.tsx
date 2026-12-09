@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
+import { ComboInput } from "./ComboInput";
 import { Icon } from "./Icon";
 import { normCode } from "@/lib/sizes";
 
@@ -64,12 +65,13 @@ export function EntryGrid({
   derive?: (row: GridRow, key: string, prev: GridRow | undefined) => GridRow;
   minRows?: number;
 }) {
-  const id = useId().replace(/:/g, "");
   // Always show at least minRows lines, like an empty sheet.
   const rows = rowsIn.length >= minRows ? rowsIn : [...rowsIn, ...Array.from({ length: minRows - rowsIn.length }, blankRow)];
   const box = useRef<HTMLDivElement>(null);
   const tabStart = useRef<number | null>(null);
   const { variant, category } = useMemo(() => makeLookups(variants, categories), [variants, categories]);
+  const variantOpts = useMemo(() => variants.map((v) => ({ value: v.code, hint: v.colour })), [variants]);
+  const categoryOpts = useMemo(() => categories.map((c) => ({ value: c.name })), [categories]);
   const editable = cols.map((c, i) => (c.kind === "calc" ? -1 : i)).filter((i) => i >= 0);
 
   const normalise = (list: GridRow[]) => {
@@ -182,18 +184,6 @@ export function EntryGrid({
 
   return (
     <div ref={box} className="xl-wrap" style={{ maxHeight: "calc(100vh - 260px)", minHeight: 160 }}>
-      <datalist id={`v${id}`}>
-        {variants.map((v) => (
-          <option key={v.id} value={v.code}>
-            {v.colour ?? ""}
-          </option>
-        ))}
-      </datalist>
-      <datalist id={`c${id}`}>
-        {categories.map((c) => (
-          <option key={c.id} value={c.name} />
-        ))}
-      </datalist>
       <table className="xl">
         <thead>
           <tr>
@@ -226,32 +216,38 @@ export function EntryGrid({
                 const numeric = c.kind === "int" || c.kind === "decimal";
                 return (
                   <td key={c.key} className="gtd">
-                    <input
-                      data-cell={`${r}:${ci}`}
-                      value={value}
-                      list={c.kind === "variant" ? `v${id}` : c.kind === "category" ? `c${id}` : undefined}
-                      inputMode={numeric ? (c.kind === "int" ? "numeric" : "decimal") : undefined}
-                      autoComplete="off"
-                      placeholder={r === rows.length - 1 ? c.placeholder : undefined}
-                      title={bad ? (c.kind === "variant" ? "Unknown design / colour number" : "Unknown category") : undefined}
-                      className={`gcell ${numeric ? "text-center tabular-nums" : ""} ${bad ? "bad" : ""}`}
-                      onFocus={(e) => e.currentTarget.select()}
-                      onMouseDown={() => (tabStart.current = null)}
-                      onChange={(e) => setCell(r, c.key, sanitise(c.kind, e.target.value))}
-                      onBlur={(e) => {
-                        // Tidy codes and names so the sheet reads cleanly.
-                        if (c.kind === "variant" && variant(e.target.value)) {
-                          const code = variant(e.target.value)!.code;
-                          if (code !== e.target.value) setCell(r, c.key, code);
-                        }
-                        if (c.kind === "category" && category(e.target.value)) {
-                          const name = category(e.target.value)!.name;
-                          if (name !== e.target.value) setCell(r, c.key, name);
-                        }
-                      }}
-                      onKeyDown={(e) => onKey(e, r, ci)}
-                      onPaste={(e) => onPaste(e, r, ci)}
-                    />
+                    {c.kind === "variant" || c.kind === "category" ? (
+                      <ComboInput
+                        data-cell={`${r}:${ci}`}
+                        value={value}
+                        options={c.kind === "variant" ? variantOpts : categoryOpts}
+                        title={bad ? (c.kind === "variant" ? "This design / colour is not in the list" : "Unknown category") : undefined}
+                        className={`gcell ${bad ? "bad" : ""}`}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onMouseDown={() => (tabStart.current = null)}
+                        onValueChange={(v) => setCell(r, c.key, v)}
+                        onBlur={(e) => {
+                          // Tidy codes and names so the sheet reads cleanly.
+                          const hit = c.kind === "variant" ? variant(e.target.value)?.code : category(e.target.value)?.name;
+                          if (hit && hit !== e.target.value) setCell(r, c.key, hit);
+                        }}
+                        onKeyDown={(e) => onKey(e, r, ci)}
+                        onPaste={(e) => onPaste(e, r, ci)}
+                      />
+                    ) : (
+                      <input
+                        data-cell={`${r}:${ci}`}
+                        value={value}
+                        inputMode={numeric ? (c.kind === "int" ? "numeric" : "decimal") : undefined}
+                        autoComplete="off"
+                        className={`gcell ${numeric ? "text-center tabular-nums" : ""}`}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onMouseDown={() => (tabStart.current = null)}
+                        onChange={(e) => setCell(r, c.key, sanitise(c.kind, e.target.value))}
+                        onKeyDown={(e) => onKey(e, r, ci)}
+                        onPaste={(e) => onPaste(e, r, ci)}
+                      />
+                    )}
                   </td>
                 );
               })}

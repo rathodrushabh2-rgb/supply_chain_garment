@@ -12,11 +12,11 @@ export const metadata = { title: "Reports" };
 const REPORTS = [
   { key: "design", label: "Pending by design", help: "Customer demand for each design colour against stock and everything in production." },
   { key: "customer", label: "Pending by customer", help: "Pieces still to be sent to each customer." },
-  { key: "tostitch", label: "Need to stitch", help: "Size-wise pieces still needed: pending orders minus free stock minus pieces already with tailors." },
+  { key: "tostitch", label: "Need to stitch", help: "Size-wise pieces still needed: pending orders minus stock minus pieces already with tailors." },
   { key: "shortage", label: "Cloth shortage", help: "Designs where customer orders are more than the pieces planned from cloth ordered so far — order more cloth." },
   { key: "tailors", label: "Pending with tailors", help: "Pieces given to each tailor and not yet returned." },
   { key: "designer", label: "At designer", help: "Cloth lying with design (job work) vendors." },
-  { key: "dispatch", label: "Dispatch pending", help: "Reserved pieces waiting to be sent, size-wise." },
+  { key: "dispatch", label: "Ready to send", help: "Pieces ready for customers, waiting to be dispatched, size-wise." },
   { key: "customers", label: "Customer summary", help: "Orders, dispatches and money per customer." },
 ] as const;
 
@@ -45,9 +45,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         { key: "ordered", label: "Ordered", type: "int", sum: true },
         { key: "dispatched", label: "Sent", type: "int", sum: true, blankZero: true },
         { key: "pending", label: "Pending", type: "int", sum: true, bold: true },
-        { key: "ready", label: "Reserved", type: "int", sum: true, blankZero: true },
-        { key: "to_make", label: "Not reserved", type: "int", sum: true, blankZero: true },
-        { key: "free", label: "Free stock", type: "int", sum: true, blankZero: true },
+        { key: "ready", label: "Ready to send", type: "int", sum: true, blankZero: true },
+        { key: "to_make", label: "Still to make", type: "int", sum: true, blankZero: true },
+        { key: "free", label: "In stock", type: "int", sum: true, blankZero: true },
         { key: "at_tailor", label: "At tailor", type: "int", sum: true, blankZero: true },
         { key: "ready_to_stitch", label: "Cloth ready", type: "int", sum: true, blankZero: true },
         { key: "in_cloth", label: "Cloth ordered", type: "int", sum: true, blankZero: true },

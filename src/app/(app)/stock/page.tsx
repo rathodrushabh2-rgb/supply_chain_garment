@@ -8,9 +8,9 @@ import { pivotSizes, sizeCols, sizeFields } from "@/lib/pivot";
 export const metadata = { title: "Stock" };
 
 const VIEWS = {
-  free: { label: "Free stock", key: "free", help: "Finished pieces not reserved for any order." },
-  reserved: { label: "Reserved (dispatch pending)", key: "reserved", help: "Pieces set aside for customers, waiting to be dispatched." },
-  in_hand: { label: "All in hand", key: "in_hand", help: "Everything physically in the godown: free + reserved." },
+  free: { label: "In stock", key: "free", help: "Finished pieces not yet set aside for any customer." },
+  reserved: { label: "Ready to send", key: "reserved", help: "Pieces set aside for customers, waiting to be dispatched." },
+  in_hand: { label: "All in hand", key: "in_hand", help: "Everything physically in the godown." },
 } as const;
 
 export default async function StockPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
@@ -44,14 +44,14 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
           Opening stock / adjust
         </Link>
         <Link href="/allocate" className="btn-primary">
-          Reserve for orders
+          Change who gets stock
         </Link>
       </PageHeader>
       <Tabs
         active={view}
         tabs={[
-          { key: "free", label: "Free stock", href: "/stock?view=free", count: tot("free") },
-          { key: "reserved", label: "Reserved (dispatch pending)", href: "/stock?view=reserved", count: tot("reserved") },
+          { key: "free", label: "In stock", href: "/stock?view=free", count: tot("free") },
+          { key: "reserved", label: "Ready to send", href: "/stock?view=reserved", count: tot("reserved") },
           { key: "in_hand", label: "All in hand", href: "/stock?view=in_hand", count: tot("in_hand") },
         ]}
       />

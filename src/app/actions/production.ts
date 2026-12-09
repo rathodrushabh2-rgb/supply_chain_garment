@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { ActionResult } from "@/components/ActionForm";
 import { requireAdmin, requireUser } from "@/lib/auth";
 import { addDaysSkipSundays } from "@/lib/dates";
-import { auditQuery, nextId, nextNo, sql, type Query } from "@/lib/db";
+import { auditQuery, autoAssignQuery, nextId, nextNo, sql, type Query } from "@/lib/db";
 import { parseRows, resolveGrid } from "@/lib/grid";
 import { normCode } from "@/lib/sizes";
 import { dbError, formInt, formNum, formStr, validDate } from "@/lib/validate";
@@ -225,10 +225,12 @@ export async function receiveStitch(_: ActionResult, fd: FormData): Promise<Acti
     // Nothing left with the tailor -> slip is done.
     sql`UPDATE stitch_orders SET status = 'closed' WHERE id = ${id} AND status = 'open'
         AND NOT EXISTS (SELECT 1 FROM stitch_status WHERE stitch_order_id = ${id} AND pending > 0)`,
+    // Received pieces go to waiting customer orders (oldest first); the rest is stock.
+    autoAssignQuery(),
     auditQuery(me.id, "receive_stitch", "stitch_order", id, { receipt: rid, pcs: grid.total }),
   ]);
   revalidatePath("/stitch");
-  redirect(`/allocate?stitch=${id}&received=${grid.total}`);
+  redirect(`/stitch/${id}?received=${grid.total}`);
 }
 
 export async function deleteReceipt(receiptId: number): Promise<string | void> {
@@ -239,7 +241,7 @@ export async function deleteReceipt(receiptId: number): Promise<string | void> {
   const bad = await sql`
     SELECT 1 FROM stitch_receipt_lines l JOIN item_stock s ON s.variant_id = l.variant_id AND s.category_id = l.category_id AND s.size = l.size
     WHERE l.receipt_id = ${receiptId} AND s.free < l.qty`;
-  if (bad.length) return "These pieces are already reserved for orders. Release them first.";
+  if (bad.length) return "These pieces are already ready to send to customers. Take them back first (Stock → Change who gets stock).";
   await sql.transaction([
     sql`DELETE FROM stitch_receipts WHERE id = ${receiptId}`,
     sql`UPDATE stitch_orders SET status = 'open' WHERE id = ${r.stitch_order_id} AND status = 'closed'`,
@@ -281,8 +283,27 @@ export async function adjustStock(_: ActionResult, fd: FormData): Promise<Action
   await sql.transaction([
     sql`INSERT INTO stock_moves (variant_id, category_id, size, qty, reason, note, created_by)
         SELECT x.v, x.c, x.s, x.q, ${reason}, ${note}, ${me.id} FROM jsonb_to_recordset(${json}::jsonb) AS x(v int, c int, s int, q int)`,
+    autoAssignQuery(),
     auditQuery(me.id, "stock_" + reason, "stock", null, { pcs: grid.total * sign, note }),
   ]);
   revalidatePath("/stock");
-  redirect(sign > 0 ? "/allocate" : "/stock");
+  redirect("/stock");
+}
+
+/** One-click status change from the cloth list: "12:at_designer" or "12:received". */
+export async function quickClothStatus(arg: string): Promise<string | void> {
+  const me = await requireUser();
+  const [idText, to] = arg.split(":");
+  const id = Number(idText);
+  if (!Number.isInteger(id)) return;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  if (to === "at_designer") {
+    const [r] = await sql`UPDATE cloth_orders SET status = 'at_designer', sent_date = ${today} WHERE id = ${id} AND status = 'ordered' AND design_vendor_id IS NOT NULL RETURNING id`;
+    if (!r) return "Open the cloth order and choose the design vendor first.";
+  } else if (to === "received") {
+    await sql`UPDATE cloth_orders SET status = 'received', received_date = ${today}, sent_date = coalesce(sent_date, ${today})
+              WHERE id = ${id} AND status IN ('ordered', 'at_designer')`;
+  } else return;
+  await auditQuery(me.id, "cloth_" + to, "cloth_order", id, { quick: true });
+  revalidatePath("/cloth");
 }

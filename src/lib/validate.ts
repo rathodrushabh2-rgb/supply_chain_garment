@@ -26,7 +26,7 @@ export function dbError(e: unknown, dup = "That number is already used."): strin
   const err = e as { code?: string; message?: string };
   if (err?.code === "23505") return dup;
   if (err?.code === "P0001" && err.message) return err.message;
-  if (err?.code === "23514") return "A quantity is not allowed (check that reserved/dispatched pieces are not more than ordered).";
+  if (err?.code === "23514") return "A quantity is not allowed (check that ready/dispatched pieces are not more than ordered).";
   console.error(e);
   return "Could not save. Please try again.";
 }

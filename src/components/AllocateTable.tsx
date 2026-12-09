@@ -54,14 +54,14 @@ export function AllocateTable({ rows, mode }: { rows: AllocRow[]; mode: "reserve
         )}
         {mode === "release" && (
           <button type="button" className="btn-secondary btn-sm" onClick={() => setVals(Object.fromEntries(rows.map((r) => [r.id, String(r.need)])))}>
-            Release all
+            Take back all
           </button>
         )}
         <button type="button" className="btn-ghost btn-sm" onClick={() => setVals({})}>
           Clear
         </button>
         <span className="ml-auto text-sm text-muted">
-          {mode === "reserve" ? "Reserving" : "Releasing"} <b className="text-ink">{total}</b> pcs
+          {mode === "reserve" ? "Giving" : "Taking back"} <b className="text-ink">{total}</b> pcs
         </span>
       </div>
       <div className="xl-wrap" style={{ maxHeight: "calc(100vh - 300px)" }}>
@@ -72,12 +72,12 @@ export function AllocateTable({ rows, mode }: { rows: AllocRow[]; mode: "reserve
               <th>Colour</th>
               <th>Category</th>
               <th className="!text-center">Size</th>
-              <th className="!text-right">{mode === "reserve" ? "Free stock" : ""}</th>
+              <th className="!text-right">{mode === "reserve" ? "In stock" : ""}</th>
               <th>Customer</th>
               <th>Order</th>
               <th>Date</th>
-              <th className="!text-right">{mode === "reserve" ? "Needs" : "Reserved"}</th>
-              <th className="!text-center">{mode === "reserve" ? "Reserve now" : "Release"}</th>
+              <th className="!text-right">{mode === "reserve" ? "Still needs" : "Ready to send"}</th>
+              <th className="!text-center">{mode === "reserve" ? "Give now" : "Take back"}</th>
             </tr>
           </thead>
           <tbody>
@@ -122,7 +122,7 @@ export function AllocateTable({ rows, mode }: { rows: AllocRow[]; mode: "reserve
           </tbody>
         </table>
       </div>
-      <SubmitButton>{mode === "reserve" ? `Reserve ${total} pcs — mark dispatch pending` : `Release ${total} pcs to stock`}</SubmitButton>
+      <SubmitButton>{mode === "reserve" ? `Give ${total} pcs — ready to send` : `Take back ${total} pcs`}</SubmitButton>
     </ActionForm>
   );
 }

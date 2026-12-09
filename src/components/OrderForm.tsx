@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ActionForm, SubmitButton } from "./ActionForm";
+import { ComboInput } from "./ComboInput";
 import { EntryGrid, makeLookups, type CategoryOpt, type GridCol, type GridRow, type VariantOpt } from "./EntryGrid";
 import { saveOrder } from "@/app/actions/orders";
 import { SIZES } from "@/lib/sizes";
@@ -34,10 +35,11 @@ export function OrderForm({
   const [rows, setRows] = useState<GridRow[]>(initialRows?.length ? [...initialRows, {}] : [{}]);
   const [customer, setCustomer] = useState(order.customer ?? "");
   const { variant, category } = useMemo(() => makeLookups(variants, categories), [variants, categories]);
+  const customerOpts = useMemo(() => customers.map((c) => ({ value: c.name, hint: c.city })), [customers]);
   const known = customers.find((c) => c.name.toLowerCase() === customer.trim().toLowerCase());
 
   const cols: GridCol[] = [
-    { key: "code", label: "Design", kind: "variant", width: 96, placeholder: "2972/4" },
+    { key: "code", label: "Design", kind: "variant", width: 96, },
     { key: "colour", label: "Colour", kind: "calc", width: 90, calc: (r) => variant(r.code)?.colour ?? "" },
     { key: "category", label: "Category", kind: "category", width: 136 },
     ...sizeGridCols(),
@@ -77,24 +79,16 @@ export function OrderForm({
       {order.id && <input type="hidden" name="id" value={order.id} />}
       <input type="hidden" name="rows" value={JSON.stringify(rows)} />
       <input type="hidden" name="customer_id" value={known?.id ?? ""} />
-      <datalist id="customers">
-        {customers.map((c) => (
-          <option key={c.id} value={c.name}>
-            {c.city ?? ""}
-          </option>
-        ))}
-      </datalist>
       <div className="card-pad grid gap-3 sm:grid-cols-12">
         <div className="sm:col-span-4">
           <label className="label">Customer *</label>
-          <input
+          <ComboInput
             name="customer"
-            list="customers"
             value={customer}
-            onChange={(e) => setCustomer(e.target.value)}
-            className="input text-[15px] font-semibold"
-            placeholder="Type to search…"
-            autoComplete="off"
+            onValueChange={setCustomer}
+            options={customerOpts}
+            className="input text-[15px] font-medium"
+            placeholder="Type customer name…"
             autoFocus={!order.id}
             required
           />

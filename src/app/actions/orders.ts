@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/components/ActionForm";
 import { requireAdmin, requireUser } from "@/lib/auth";
-import { auditQuery, nextId, nextNo, sql, type Query } from "@/lib/db";
+import { auditQuery, autoAssignQuery, nextId, nextNo, sql, type Query } from "@/lib/db";
 import { resolveGrid } from "@/lib/grid";
 import { dbError, formInt, formStr, validDate } from "@/lib/validate";
 
@@ -53,7 +53,7 @@ export async function saveOrder(_: ActionResult, fd: FormData): Promise<ActionRe
     const n = newKey.get(`${o.variant_id}:${o.category_id}:${o.size}`);
     const floor = Math.max(o.allocated, o.dispatched);
     if ((n?.qty ?? 0) < floor) {
-      return { error: `${o.code} ${o.category} size ${o.size}: ${floor} pcs are already reserved or dispatched, so the quantity cannot be less than ${floor}.` };
+      return { error: `${o.code} ${o.category} size ${o.size}: ${floor} pcs are already ready to send or dispatched, so the quantity cannot be less than ${floor}.` };
     }
   }
 
@@ -76,6 +76,8 @@ export async function saveOrder(_: ActionResult, fd: FormData): Promise<ActionRe
   qs.push(sql`INSERT INTO order_lines (order_id, variant_id, category_id, size, qty, rate)
               SELECT ${orderId}, x.v, x.c, x.s, x.q, x.r FROM jsonb_to_recordset(${json}::jsonb) AS x(v int, c int, s int, q int, r numeric)
               ON CONFLICT (order_id, variant_id, category_id, size) DO UPDATE SET qty = EXCLUDED.qty, rate = EXCLUDED.rate`);
+  // Pieces already in stock go to this order straight away.
+  qs.push(autoAssignQuery());
   qs.push(auditQuery(me.id, id ? "edit_order" : "add_order", "order", orderId, { orderNo, customer: cust.id, pcs: grid.total, newCustomer: cust.isNew }));
   try {
     await sql.transaction(qs);
@@ -93,6 +95,7 @@ export async function cancelOrder(id: number) {
   await sql.transaction([
     sql`UPDATE order_lines ol SET allocated = coalesce((SELECT sum(qty) FROM dispatch_lines d WHERE d.order_line_id = ol.id), 0) WHERE ol.order_id = ${id}`,
     sql`UPDATE customer_orders SET status = 'cancelled' WHERE id = ${id}`,
+    autoAssignQuery(), // freed pieces go to the next waiting order
     auditQuery(me.id, "cancel_order", "order", id),
   ]);
   revalidatePath(`/orders/${id}`);
@@ -100,6 +103,6 @@ export async function cancelOrder(id: number) {
 
 export async function reopenOrder(id: number) {
   const me = await requireAdmin();
-  await sql.transaction([sql`UPDATE customer_orders SET status = 'open' WHERE id = ${id}`, auditQuery(me.id, "reopen_order", "order", id)]);
+  await sql.transaction([sql`UPDATE customer_orders SET status = 'open' WHERE id = ${id}`, autoAssignQuery(), auditQuery(me.id, "reopen_order", "order", id)]);
   revalidatePath(`/orders/${id}`);
 }

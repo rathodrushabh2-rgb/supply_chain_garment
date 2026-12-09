@@ -148,7 +148,7 @@ function Group({ g, admin, free, atTailor, span }: { g: any; admin: boolean; fre
             {g.colour && <span className="text-sm text-muted">{g.colour}</span>}
             <span className="rounded-md bg-faint px-2 py-0.5 text-xs font-medium text-[#475467]">{g.category}</span>
             <span className="ml-auto flex gap-2 text-xs">
-              <span className={`rounded-md px-2 py-0.5 ${free ? "bg-brand-50 text-brand-700" : "bg-faint text-muted"}`}>Free stock {free}</span>
+              <span className={`rounded-md px-2 py-0.5 ${free ? "bg-brand-50 text-brand-700" : "bg-faint text-muted"}`}>In stock {free}</span>
               <span className={`rounded-md px-2 py-0.5 ${atTailor ? "bg-sky-50 text-sky-700" : "bg-faint text-muted"}`}>At tailor {atTailor}</span>
             </span>
           </span>

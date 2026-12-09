@@ -11,7 +11,7 @@ import { sql } from "@/lib/db";
 import { pivotSizes, sizeCols, sizeFields } from "@/lib/pivot";
 import { SLIP_TONES, slipState } from "@/lib/status";
 
-export default async function StitchOrderPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function StitchOrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ received?: string }> }) {
   const me = await requireUser();
   const admin = me.role === "admin";
   const id = Number((await params).id);
@@ -27,6 +27,18 @@ export default async function StitchOrderPage({ params }: { params: Promise<{ id
         LEFT JOIN users u ON u.id = r.created_by WHERE r.stitch_order_id = ${id} GROUP BY r.id, u.name ORDER BY r.received_date, r.id`,
   ]);
   if (!s) notFound();
+  const received = Number((await searchParams).received) || 0;
+  // After a receipt: who these designs are now ready for, and what went to stock.
+  const [readyFor, [stock]] = received
+    ? await Promise.all([
+        sql`SELECT cu.id, cu.name, sum(ls.ready)::int AS pcs FROM line_status ls JOIN customers cu ON cu.id = ls.customer_id
+            WHERE ls.ready > 0 AND EXISTS (SELECT 1 FROM stitch_lines sl WHERE sl.stitch_order_id = ${id}
+              AND sl.variant_id = ls.variant_id AND sl.category_id = ls.category_id AND sl.size = ls.size)
+            GROUP BY cu.id ORDER BY min(ls.order_date)`,
+        sql`SELECT coalesce(sum(st.free), 0)::int AS free FROM item_stock st WHERE st.free > 0 AND EXISTS (
+              SELECT 1 FROM stitch_lines sl WHERE sl.stitch_order_id = ${id} AND sl.variant_id = st.variant_id AND sl.category_id = st.category_id AND sl.size = st.size)`,
+      ])
+    : [[], [{ free: 0 }]];
   const tot = (k: string) => lines.reduce((t, l) => t + l[k], 0);
   const pending = tot("pending");
   const state = slipState({ status: s.status, due_date: s.due_date, pending });
@@ -93,6 +105,36 @@ export default async function StitchOrderPage({ params }: { params: Promise<{ id
           </ConfirmButton>
         )}
       </PageHeader>
+      {received > 0 && (
+        <section className="card mb-5 overflow-hidden border-brand-200">
+          <div className="bg-brand-50 px-5 py-3 text-[15px] font-semibold text-brand-800">✓ {received} pcs received from {s.tailor}</div>
+          <div className="space-y-2 px-5 py-4 text-sm">
+            {readyFor.length > 0 ? (
+              <>
+                <p className="text-muted">Ready to send to customers waiting for these designs (oldest order first):</p>
+                <div className="flex flex-wrap gap-2">
+                  {readyFor.map((c) => (
+                    <Link key={c.id} href={`/dispatch/new?customer=${c.id}`} className="btn-secondary">
+                      {c.name} · {c.pcs} pcs <span className="text-brand-700">Dispatch →</span>
+                    </Link>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-muted">No customer is waiting for these designs.</p>
+            )}
+            {stock.free > 0 && (
+              <p className="text-muted">
+                {stock.free} pcs of these designs are in{" "}
+                <Link href="/stock" className="link">
+                  stock
+                </Link>{" "}
+                for future orders.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
       {s.notes && <p className="card-pad mb-4 text-sm">📝 {s.notes}</p>}
 
       <h2 className="h2 mb-2">Given to tailor</h2>

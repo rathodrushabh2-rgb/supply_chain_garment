@@ -9,21 +9,8 @@ export function VendorForm({ v = {}, kind }: { v?: V; kind?: string }) {
   return (
     <ActionForm action={saveVendor} resetOnOk={!v.id} className="grid gap-3 sm:grid-cols-6">
       {v.id && <input type="hidden" name="id" value={v.id} />}
-      {v.id ? (
-        <input type="hidden" name="kind" value={v.kind} />
-      ) : (
-        <div>
-          <label className="label">Type *</label>
-          <select name="kind" defaultValue={kind ?? "cloth"} className="input">
-            {Object.entries(KIND_LABEL).map(([k, l]) => (
-              <option key={k} value={k}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-      <div className="sm:col-span-2">
+      <input type="hidden" name="kind" value={v.kind ?? kind ?? "cloth"} />
+      <div className="sm:col-span-3">
         <label className="label">Name *</label>
         <input name="name" defaultValue={v.name} className="input" required />
       </div>

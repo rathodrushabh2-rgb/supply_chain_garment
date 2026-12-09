@@ -38,12 +38,12 @@ export default async function DispatchPage() {
   ];
   return (
     <>
-      <PageHeader title="Dispatches" sub="Reserved pieces waiting to go, and everything already sent.">
+      <PageHeader title="Dispatches" sub="Pieces ready to send, and everything already sent.">
         <Link href="/dispatch/new" className="btn-primary">
           + New dispatch
         </Link>
       </PageHeader>
-      <h2 className="h2 mb-2">Dispatch pending</h2>
+      <h2 className="h2 mb-2">Ready to send</h2>
       <div className="mb-6">
         <DataTable
           columns={readyCols}
@@ -51,7 +51,7 @@ export default async function DispatchPage() {
           fileName="dispatch-pending"
           searchable={false}
           maxHeight="40vh"
-          empty="Nothing is waiting. Reserve stock for orders to make it ready."
+          empty="Nothing is ready to send. Pieces become ready when they come back from the tailor."
         />
       </div>
       <h2 className="h2 mb-2">Dispatched</h2>

@@ -3,22 +3,25 @@ import { sql } from "./db";
 import { pivotSizes } from "./pivot";
 import type { GridRow } from "@/components/EntryGrid";
 
+export type ClothOpt = { id: number; label: string; left: Record<string, number>; items: { key: string; code: string; category: string }[] };
+
 /** Cloth orders that still have pieces to give to a tailor (plus the given one). */
 export async function clothOptions(include?: number | null) {
   const rows = await sql`
-    SELECT co.id, co.order_no, co.status, cv.name AS vendor, co.fabric, cl.variant_id, cl.category_id, cl.to_issue, vi.code
+    SELECT co.id, co.order_no, co.status, cv.name AS vendor, co.fabric, cl.variant_id, cl.category_id, cl.to_issue, vi.code, (SELECT name FROM categories WHERE id = cl.category_id) AS category
     FROM cloth_orders co JOIN vendors cv ON cv.id = co.cloth_vendor_id
     JOIN cloth_line_status cl ON cl.cloth_order_id = co.id JOIN variant_info vi ON vi.id = cl.variant_id
     WHERE co.status <> 'cancelled' AND (cl.to_issue > 0 OR co.id = ${include ?? 0})
     ORDER BY co.status = 'received' DESC, co.order_date DESC`;
-  const map = new Map<number, { id: number; label: string; left: Record<string, number> }>();
+  const map = new Map<number, ClothOpt>();
   for (const r of rows) {
     let e = map.get(r.id);
     if (!e) {
       const st = r.status === "received" ? "ready" : r.status === "at_designer" ? "at designer" : "ordered";
-      map.set(r.id, (e = { id: r.id, label: `${r.order_no} · ${r.vendor}${r.fabric ? " · " + r.fabric : ""} (${st}) — `, left: {} }));
+      map.set(r.id, (e = { id: r.id, label: `${r.order_no} · ${r.vendor}${r.fabric ? " · " + r.fabric : ""} (${st}) — `, left: {}, items: [] }));
     }
     e.left[`${r.variant_id}:${r.category_id}`] = r.to_issue;
+    e.items.push({ key: `${r.variant_id}:${r.category_id}`, code: r.code, category: r.category });
   }
   for (const [id, e] of map) {
     const codes = rows.filter((r) => r.id === id).map((r) => `${r.code} ×${r.to_issue}`);

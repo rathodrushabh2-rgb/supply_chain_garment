@@ -75,7 +75,7 @@ export default async function Dashboard() {
         <Stat label="With tailors" value={k.at_tailor} sub={k.overdue_slips ? `${k.overdue_slips} slips overdue` : "none overdue"} href="/stitch" tone={k.overdue_slips ? "red" : "default"} />
         <Stat label="At designer" value={k.at_designer} sub={k.designer_late ? `${k.designer_late} late` : "cloth orders"} href="/cloth?show=designer" tone={k.designer_late ? "red" : "default"} />
         <Stat label="Cloth ready to stitch" value={k.cloth_ready} sub="pcs" href="/cloth?show=ready" tone="green" />
-        <Stat label="Free stock" value={k.free} sub="pcs" href="/stock" />
+        <Stat label="In stock" value={k.free} sub="pcs" href="/stock" />
         <Stat label="Cloth short" value={k.short_pcs} sub={`${k.short_items} design colours`} href="/reports?r=shortage" tone={k.short_items ? "red" : "default"} />
       </div>
       {admin && (
@@ -92,7 +92,7 @@ export default async function Dashboard() {
             <Row key={s.id} href={`/stitch/${s.id}`} left={<><b>Slip {s.slip_no}</b> · {s.tailor}</>} mid={<DueDays date={s.due_date} />} right={`${s.pending} pcs`} />
           ))}
         </Panel>
-        <Panel title="Ready to dispatch" href="/dispatch" empty="Nothing reserved yet.">
+        <Panel title="Ready to dispatch" href="/dispatch" empty="Nothing ready to send yet.">
           {ready.map((r) => (
             <Row key={r.id} href={`/dispatch/new?customer=${r.id}`} left={<b>{r.name}</b>} mid="" right={`${r.ready} pcs →`} />
           ))}
@@ -103,7 +103,7 @@ export default async function Dashboard() {
               key={d.code}
               href={`/designs/${d.design_id}`}
               left={<><b>{d.code}</b> <span className="text-muted">{d.colour}</span></>}
-              mid={d.ready ? <span className="text-sky-700">{d.ready} reserved</span> : ""}
+              mid={d.ready ? <span className="text-sky-700">{d.ready} ready</span> : ""}
               right={`${d.pending} pcs`}
             />
           ))}
